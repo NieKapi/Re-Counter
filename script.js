@@ -18,7 +18,9 @@
   // Jeśli 20. odcinek S2 ma już obejrzany w całości, zmień tę wartość na 45.
   const DEFAULT_WATCHED_UP_TO = 44;
 
-  const STORAGE_KEY_WATCHED = "recounter_watched_v1";
+  // Klucz storage zawiera DEFAULT_WATCHED_UP_TO — dzięki temu po każdej aktualizacji
+  // tej liczby w repozytorium każdy odwiedzający od razu zobaczy nowy oficjalny postęp.
+  const STORAGE_KEY_WATCHED = `recounter_watched_v${DEFAULT_WATCHED_UP_TO}`;
   const STORAGE_KEY_SCENE = "recounter_scene_v1";
   const STORAGE_KEY_AUDIO_VOL = "recounter_audio_vol_v1";
   const STORAGE_KEY_AUDIO_PAUSED = "recounter_audio_paused_v1";
@@ -415,8 +417,6 @@
     scSkipSeven: document.getElementById("sc-skip-seven"),
     scTwoEps: document.getElementById("sc-two-eps"),
 
-    shareBtn: document.getElementById("share-btn"),
-    shareBtnLabel: document.getElementById("share-btn-label"),
     audioBar: document.getElementById("audio-bar"),
     audioToggle: document.getElementById("audio-toggle"),
     audioTrackBtn: document.getElementById("audio-track-btn"),
@@ -1012,45 +1012,8 @@
     } catch (_) {
       // file:// może zablokować replaceState
     }
-    showToast("Przywrócono punkt startowy zakładu (S1 obejrzany, S2 na 20. odcinku).");
+    showToast("Przywrócono oficjalny stan zakładu z repozytorium.");
     renderAllStaticViews(true);
-  }
-
-  function copyShareableLink() {
-    const bitmask = encodeHexBitmask(watchedSet);
-    const baseUrl = window.location.href.split("?")[0].split("#")[0];
-    const shareUrl = `${baseUrl}?w=${bitmask}`;
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(shareUrl).then(
-        () => {
-          el.shareBtnLabel.textContent = "Skopiowano!";
-          showToast("Skopiowano link z aktualnym postępem zakładu.");
-          setTimeout(() => {
-            el.shareBtnLabel.textContent = "Kopiuj link";
-          }, 2200);
-        },
-        () => fallbackCopyText(shareUrl)
-      );
-    } else {
-      fallbackCopyText(shareUrl);
-    }
-  }
-
-  function fallbackCopyText(text) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand("copy");
-      showToast("Skopiowano link z aktualnym postępem zakładu.");
-    } catch (_) {
-      showToast("Nie udało się skopiować — skopiuj adres z paska przeglądarki.");
-    }
-    document.body.removeChild(ta);
   }
 
   function showToast(message) {
@@ -1284,7 +1247,6 @@
   el.btnMarkSeason.addEventListener("click", () => markActiveSeason(true));
   el.btnUnmarkSeason.addEventListener("click", () => markActiveSeason(false));
   el.btnResetDefault.addEventListener("click", resetToBetDefault);
-  el.shareBtn.addEventListener("click", copyShareableLink);
   el.paceSlider.addEventListener("input", () => updateLiveMetrics(true));
 
   initSceneSwitcher();

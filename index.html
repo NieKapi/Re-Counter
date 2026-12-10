@@ -40,9 +40,9 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="status-cluster">
-        <img src="assets/img/favicon.png" alt="" class="topbar-icon" width="20" height="20" decoding="async" aria-hidden="true">
+        <img src="assets/img/favicon.png" alt="Re:" class="topbar-icon" width="20" height="20" decoding="async">
+        <span class="mono-label topbar-brand">COUNTER</span>
         <span class="pulse-dot" id="global-status-dot" aria-hidden="true"></span>
-        <span class="mono-label">PUNKT ZAPISU &middot; ZAKŁAD 2026</span>
       </div>
 
       <div class="topbar-controls">
@@ -89,14 +89,6 @@
           <button type="button" class="scene-btn" data-scene="tea" title="Herbaciarnia Wiedźmy (bg.jpg)">Herbaciarnia</button>
           <button type="button" class="scene-btn" data-scene="forest" title="Zamarznięty las (bonus1.jpg)">Las</button>
         </div>
-
-        <button type="button" class="btn-utility" id="share-btn" title="Skopiuj link z aktualnie zaznaczonymi odcinkami">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
-          <span id="share-btn-label">Kopiuj link</span>
-        </button>
       </div>
     </div>
   </header>
@@ -287,8 +279,8 @@
           </div>
 
           <div class="section-actions">
-            <button type="button" class="btn-ghost btn-sm" id="btn-reset-default" title="Przywróć domyślny stan zakładu (S1 obejrzany, S2 na 20. odcinku)">
-              Przywróć start zakładu (S2E20)
+            <button type="button" class="btn-ghost btn-sm" id="btn-reset-default" title="Przywróć aktualny stan zapisany w repozytorium">
+              Przywróć stan z repo
             </button>
           </div>
         </div>
@@ -404,7 +396,7 @@
         S4 (19 odc. &mdash; 18&times;24m + finał specjalny 45m).
       </div>
       <div class="footer-note">
-        Postęp zapisuje się automatycznie w przeglądarce (<code>localStorage</code>) &middot; Możesz wysłać aktualny stan koledze przyciskiem „Kopiuj link”.
+        Postęp zapisuje się automatycznie w przeglądarce (<code>localStorage</code>) &middot; Stan domyślny aktualizowany w repozytorium.
       </div>
     </div>
   </footer>

@@ -165,6 +165,13 @@ body[data-scene="forest"] .bg-image {
   color: var(--ink-secondary);
 }
 
+.topbar-brand {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  letter-spacing: 0.16em;
+}
+
 .topbar-controls {
   display: flex;
   align-items: center;
@@ -339,28 +346,6 @@ body[data-scene="forest"] .bg-image {
   background: var(--ink-primary);
   color: var(--bg-void);
   font-weight: 600;
-}
-
-.btn-utility {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--border-hairline);
-  background: rgba(11, 12, 18, 0.85);
-  color: var(--ink-primary);
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.btn-utility:hover {
-  border-color: var(--accent-amethyst);
-  background: rgba(135, 124, 232, 0.16);
 }
 
 /* ==========================================================================
@@ -1662,8 +1647,38 @@ body[data-scene="forest"] .bg-image {
 }
 
 @media (max-width: 720px) {
+  .topbar {
+    min-height: 0;
+  }
+
   .topbar-inner {
-    padding: 9px 16px;
+    padding: 7px 12px;
+    gap: 8px;
+  }
+
+  .status-cluster {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .topbar-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .topbar-brand {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .topbar-controls {
+    gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .scene-label {
@@ -1672,6 +1687,35 @@ body[data-scene="forest"] .bg-image {
 
   .audio-volume {
     display: none;
+  }
+
+  .audio-bar {
+    padding: 1px 3px 1px 1px;
+    gap: 2px;
+  }
+
+  .audio-btn {
+    width: 22px;
+    height: 22px;
+  }
+
+  .audio-track-btn {
+    padding: 1px 3px;
+    gap: 4px;
+    max-width: 82px;
+  }
+
+  .audio-track-name {
+    font-size: 11px;
+  }
+
+  .audio-track-idx {
+    display: none;
+  }
+
+  .scene-btn {
+    font-size: 11px;
+    padding: 4px 7px;
   }
 
   .page-main {
@@ -1723,6 +1767,24 @@ body[data-scene="forest"] .bg-image {
 }
 
 @media (max-width: 480px) {
+  .topbar-inner {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .pulse-dot {
+    display: none;
+  }
+
+  .audio-track-btn {
+    max-width: 60px;
+  }
+
+  .scene-btn {
+    font-size: 10.5px;
+    padding: 4px 6px;
+  }
+
   .season-tabs {
     grid-template-columns: 1fr;
   }
