@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Re:COUNTER — odliczanie czasu potrzebnego na obejrzenie wszystkich sezonów Re:Zero (S1–S4) do końca roku 2026.">
+  <meta name="theme-color" content="#060609">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Re:COUNTER — Zakład Re:Zero do Końca Roku 2026">
+  <meta property="og:description" content="Ile minut dziennie trzeba oglądać Re:Zero (S1–S4), żeby zdążyć przed północą 31 grudnia 2026?">
+  <meta property="og:image" content="assets/img/bg2.jpg">
+  <title>Re:COUNTER — Zakład Re:Zero do Końca Roku</title>
+
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="snow">
+  <!-- Lightweight static atmospheric backdrop (zero JS canvas, zero runtime blur/filter) -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-image" id="bg-image"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- Minimal top bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="status-cluster">
+        <img src="assets/img/favicon.png" alt="" class="topbar-icon" width="20" height="20" decoding="async" aria-hidden="true">
+        <span class="pulse-dot" id="global-status-dot" aria-hidden="true"></span>
+        <span class="mono-label">PUNKT ZAPISU &middot; ZAKŁAD 2026</span>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Looped 2-track OST player -->
+        <div class="audio-bar" id="audio-bar" role="region" aria-label="Odtwarzacz muzyki Re:Zero">
+          <button type="button" class="audio-btn" id="audio-toggle" aria-label="Odtwórz lub wstrzymaj muzykę" title="Odtwórz / wstrzymaj muzykę (pętla 2 utworów)">
+            <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16"/>
+              <rect x="14" y="4" width="4" height="16"/>
+            </svg>
+          </button>
+
+          <button type="button" class="audio-track-btn" id="audio-track-btn" title="Kliknij, aby odtworzyć lub wstrzymać">
+            <span class="audio-track-name" id="audio-track-name">Memento</span>
+            <span class="audio-track-idx" id="audio-track-idx">1/2</span>
+          </button>
+
+          <button type="button" class="audio-btn audio-btn--next" id="audio-next" aria-label="Następny utwór" title="Następny utwór w pętli">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4"/>
+              <rect x="17" y="4" width="2.5" height="16"/>
+            </svg>
+          </button>
+
+          <input
+            type="range"
+            id="audio-volume"
+            class="audio-volume"
+            min="0"
+            max="100"
+            step="5"
+            value="35"
+            aria-label="Głośność muzyki"
+            title="Głośność muzyki"
+          >
+        </div>
+
+        <div class="scene-switcher" role="group" aria-label="Wybór tła">
+          <span class="scene-label">TŁO</span>
+          <button type="button" class="scene-btn is-active" data-scene="snow" title="Śnieżny plac (bg2.jpg)">Śnieg</button>
+          <button type="button" class="scene-btn" data-scene="tea" title="Herbaciarnia Wiedźmy (bg.jpg)">Herbaciarnia</button>
+          <button type="button" class="scene-btn" data-scene="forest" title="Zamarznięty las (bonus1.jpg)">Las</button>
+        </div>
+
+        <button type="button" class="btn-utility" id="share-btn" title="Skopiuj link z aktualnie zaznaczonymi odcinkami">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span id="share-btn-label">Kopiuj link</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <!-- FIRST SCREEN (100vh): Tylko Re:COUNTER + 3 główne panele -->
+    <section class="hero-stage" aria-label="Ekran główny Re:COUNTER">
+      <div class="hero-stage-inner">
+        <div class="hero-masthead">
+          <div class="brand-lockup">
+            <img
+              src="assets/img/logo-dark.png"
+              alt="Re:COUNTER"
+              class="brand-logo"
+              width="1200"
+              height="270"
+              decoding="async"
+            >
+          </div>
+          <div class="hero-divider" aria-hidden="true">
+            <span></span>
+            <i class="diamond"></i>
+            <span></span>
+          </div>
+          <p class="hero-subtitle">
+            ODLICZANIE MARATONU <strong>RE:ZERO</strong> &middot; SEZONY I&ndash;IV DO PÓŁNOCY 31 GRUDNIA 2026
+          </p>
+        </div>
+
+        <!-- Primary 3-Column Monolith Dashboard -->
+        <div class="monolith-grid" aria-label="Główne liczniki zakładu">
+          <!-- 1. DAILY WATCH TIME REQUIRED -->
+          <article class="monolith monolith--primary" id="card-daily">
+            <div class="monolith-head">
+              <span class="eyebrow">WYMAGANY CZAS DZIENNIE</span>
+              <span class="verdict-badge" id="pace-badge">AKTYWNY</span>
+            </div>
+
+            <div class="monolith-value-row">
+              <div class="hero-number" id="daily-main" aria-live="polite">--</div>
+              <div class="hero-unit" id="daily-unit">min / dzień</div>
+            </div>
+
+            <div class="monolith-sub" id="daily-exact">Obliczanie dokładnego tempa...</div>
+
+            <div class="monolith-footer">
+              <div class="mini-stat">
+                <span class="mini-label">ŚREDNIO ODCINKÓW</span>
+                <span class="mini-val" id="daily-episodes">-- / dzień</span>
+              </div>
+              <div class="mini-stat mini-stat--right">
+                <span class="mini-label">PRESJA CZASU</span>
+                <span class="mini-val" id="daily-pressure">--</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2. TOTAL WATCH TIME (REMAINING + FULL SERIES) -->
+          <article class="monolith" id="card-total">
+            <div class="monolith-head">
+              <span class="eyebrow">ŁĄCZNY CZAS OGLĄDANIA</span>
+              <span class="mono-pill" id="episodes-left-pill">-- odc.</span>
+            </div>
+
+            <div class="monolith-value-row">
+              <div class="hero-number" id="remaining-main">--</div>
+              <div class="hero-unit">pozostało</div>
+            </div>
+
+            <div class="monolith-sub" id="remaining-minutes">0 minut z uwzględnieniem długości odcinków</div>
+
+            <div class="monolith-footer">
+              <div class="mini-stat">
+                <span class="mini-label">CAŁA SERIA (S1&ndash;S4)</span>
+                <span class="mini-val" id="full-series-time">--</span>
+              </div>
+              <div class="mini-stat mini-stat--right">
+                <span class="mini-label">OBEJRZANE</span>
+                <span class="mini-val" id="watched-time">--</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 3. NEW YEAR COUNTDOWN -->
+          <article class="monolith" id="card-countdown">
+            <div class="monolith-head">
+              <span class="eyebrow">DO NOWEGO ROKU 2027</span>
+              <span class="mono-pill" id="deadline-date-pill">31.12.2026</span>
+            </div>
+
+            <div class="countdown-clock" id="countdown-clock" aria-live="off">
+              <div class="time-cell">
+                <span class="time-num" id="cd-days">00</span>
+                <span class="time-lbl">DNI</span>
+              </div>
+              <span class="time-sep">:</span>
+              <div class="time-cell">
+                <span class="time-num" id="cd-hours">00</span>
+                <span class="time-lbl">GODZ</span>
+              </div>
+              <span class="time-sep">:</span>
+              <div class="time-cell">
+                <span class="time-num" id="cd-mins">00</span>
+                <span class="time-lbl">MIN</span>
+              </div>
+              <span class="time-sep">:</span>
+              <div class="time-cell">
+                <span class="time-num time-num--sec" id="cd-secs">00</span>
+                <span class="time-lbl">SEK</span>
+              </div>
+            </div>
+
+            <div class="monolith-sub" id="countdown-sub">Pozostało -- dni do końca zakładu</div>
+
+            <div class="monolith-footer monolith-footer--bar">
+              <div class="year-bar-meta">
+                <span class="mini-label">UPŁYW ROKU 2026</span>
+                <span class="mini-val" id="year-progress-pct">--%</span>
+              </div>
+              <div class="hairline-track">
+                <div class="hairline-fill hairline-fill--crimson" id="year-progress-bar"></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Subtle scroll prompt to lower panels -->
+      <a href="#details" class="scroll-cue" aria-label="Przewiń w dół do postępu, listy odcinków i symulatora">
+        <span>POSTĘP, ODCINKI I SYMULATOR</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </a>
+    </section>
+
+    <!-- BELOW THE FOLD: Szczegóły zakładu, checkpoint, odcinki, symulator -->
+    <div id="details" class="details-stage">
+      <!-- Weighted Progress Bar (by actual runtime) -->
+      <section class="progress-panel" aria-label="Postęp czasowy całej serii">
+        <div class="progress-header">
+          <div class="progress-title-group">
+            <span class="eyebrow">POSTĘP ZAKŁADU (WG RZECZYWISTEGO CZASU ODCINKÓW)</span>
+            <span class="progress-caption" id="progress-caption">44 / 85 odcinków obejrzanych</span>
+          </div>
+          <div class="progress-percent" id="progress-percent">0,0%</div>
+        </div>
+
+        <div class="segmented-bar" id="segmented-bar" role="img" aria-label="Pasek postępu podzielony na sezony od I do IV">
+          <!-- Populated dynamically proportional to season runtimes -->
+        </div>
+      </section>
+
+      <!-- Current Checkpoint Strip (uses bg.jpg — Sanctuary / Witch's Tea Party) -->
+      <section class="checkpoint-card" id="checkpoint-card" aria-label="Aktualny punkt zapisu">
+        <div class="checkpoint-art" aria-hidden="true"></div>
+        <div class="checkpoint-content">
+          <div class="checkpoint-info">
+            <div class="checkpoint-kicker">
+              <span class="checkpoint-tag" id="checkpoint-tag">AKTUALNY PUNKT ZAPISU</span>
+              <span class="checkpoint-ep-code" id="checkpoint-code">S2 &middot; ODC. 20 (#45)</span>
+              <span class="checkpoint-duration" id="checkpoint-duration">29m 30s</span>
+            </div>
+            <h2 class="checkpoint-title" id="checkpoint-title">Ładowanie odcinka...</h2>
+            <p class="checkpoint-meta" id="checkpoint-meta">Po obejrzeniu tego odcinka dzienne tempo spadnie.</p>
+          </div>
+
+          <div class="checkpoint-actions">
+            <button type="button" class="btn-primary" id="btn-complete-next">
+              <span>Oznacz jako obejrzany</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+            <button type="button" class="btn-ghost" id="btn-undo-last" title="Cofnij ostatni obejrzany odcinek">
+              Cofnij poprzedni
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Season Selector & Interactive Episode Checklist -->
+      <section class="seasons-section" aria-label="Lista sezonów i odcinków">
+        <div class="section-heading-row">
+          <div>
+            <span class="eyebrow">ARCHIWUM ODCINKÓW &middot; RÓŻNE DŁUGOŚCI</span>
+            <h2 class="section-title">Sezony I &ndash; IV</h2>
+          </div>
+
+          <div class="section-actions">
+            <button type="button" class="btn-ghost btn-sm" id="btn-reset-default" title="Przywróć domyślny stan zakładu (S1 obejrzany, S2 na 20. odcinku)">
+              Przywróć start zakładu (S2E20)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Season Cards / Tabs -->
+        <div class="season-tabs" id="season-tabs" role="tablist" aria-label="Wybierz sezon Re:Zero">
+          <!-- Rendered by script.js -->
+        </div>
+
+        <!-- Selected Season Episode Table -->
+        <div class="episodes-shell" id="episodes-panel" role="tabpanel">
+          <div class="episodes-toolbar">
+            <div class="season-detail-meta">
+              <h3 class="season-detail-title" id="active-season-title">Sezon II</h3>
+              <p class="season-detail-note" id="active-season-note"></p>
+            </div>
+            <div class="episodes-bulk-actions">
+              <button type="button" class="btn-ghost btn-sm" id="btn-mark-season">Zaznacz cały sezon</button>
+              <button type="button" class="btn-ghost btn-sm" id="btn-unmark-season">Odznacz sezon</button>
+            </div>
+          </div>
+
+          <div class="episode-list" id="episode-list">
+            <!-- Rendered by script.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Pace Simulator & Scenarios (uses bonus1.jpg — Elior Forest) -->
+      <section class="simulator-card" aria-label="Symulator tempa i scenariusze zakładu">
+        <div class="simulator-banner" aria-hidden="true"></div>
+        <div class="simulator-inner">
+          <div class="simulator-head">
+            <div>
+              <span class="eyebrow">SYMULATOR PRZEZNACZENIA</span>
+              <h2 class="section-title">Czy zdąży przed północą?</h2>
+            </div>
+            <div class="sim-verdict" id="sim-verdict">ZDĄŻY</div>
+          </div>
+
+          <div class="simulator-grid">
+            <!-- Interactive Daily Pace Slider -->
+            <div class="sim-control-box">
+              <div class="sim-slider-top">
+                <label for="pace-slider" class="mini-label">SYMULOWANY CZAS DZIENNIE</label>
+                <div class="sim-slider-readout" id="sim-slider-readout">60 min / dzień</div>
+              </div>
+              <input
+                type="range"
+                id="pace-slider"
+                class="pace-slider"
+                min="20"
+                max="240"
+                step="5"
+                value="60"
+              >
+              <div class="sim-scale">
+                <span>20m</span>
+                <span>60m</span>
+                <span>120m</span>
+                <span>180m</span>
+                <span>240m</span>
+              </div>
+
+              <div class="sim-result-row">
+                <div class="sim-result-item">
+                  <span class="mini-label">PRZEWIDYWANY FINAŁ</span>
+                  <span class="sim-result-val" id="sim-finish-date">--</span>
+                </div>
+                <div class="sim-result-item">
+                  <span class="mini-label">ZAPAS / OPÓŹNIENIE</span>
+                  <span class="sim-result-val" id="sim-margin">--</span>
+                </div>
+                <div class="sim-result-item">
+                  <span class="mini-label">DNI MARATONU</span>
+                  <span class="sim-result-val" id="sim-days-needed">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Real-Time Bet Scenarios -->
+            <div class="scenarios-list" id="scenarios-list">
+              <div class="scenario-item">
+                <span class="scenario-label">Jeśli obejrzy dziś +1 odcinek</span>
+                <span class="scenario-val" id="sc-plus-one">--</span>
+              </div>
+              <div class="scenario-item">
+                <span class="scenario-label">Jeśli odpuści 3 dni oglądania</span>
+                <span class="scenario-val scenario-val--warn" id="sc-skip-three">--</span>
+              </div>
+              <div class="scenario-item">
+                <span class="scenario-label">Jeśli odpuści cały tydzień (7 dni)</span>
+                <span class="scenario-val scenario-val--danger" id="sc-skip-seven">--</span>
+              </div>
+              <div class="scenario-item">
+                <span class="scenario-label">Tempo 2 odcinki dziennie</span>
+                <span class="scenario-val" id="sc-two-eps">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-specs">
+        <strong>Baza czasów odcinków Re:Zero (85 odcinków):</strong>
+        S1 (25 odc. &mdash; premiera 49m 30s, rozszerzone odc. 14/15/18/25) &middot;
+        S2 (25 odc. &mdash; Cz. 1 ok. 26&ndash;29m, Cz. 2 wszystkie 12 odc. po 29m 30s bez OP/ED) &middot;
+        S3 (16 odc. &mdash; filmowa premiera 87m / slot 90m, pozostałe 24m) &middot;
+        S4 (19 odc. &mdash; 18&times;24m + finał specjalny 45m).
+      </div>
+      <div class="footer-note">
+        Postęp zapisuje się automatycznie w przeglądarce (<code>localStorage</code>) &middot; Możesz wysłać aktualny stan koledze przyciskiem „Kopiuj link”.
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="bg-audio" preload="metadata"></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
