@@ -21,7 +21,6 @@
   // Klucz storage zawiera DEFAULT_WATCHED_UP_TO — dzięki temu po każdej aktualizacji
   // tej liczby w repozytorium każdy odwiedzający od razu zobaczy nowy oficjalny postęp.
   const STORAGE_KEY_WATCHED = `recounter_watched_v${DEFAULT_WATCHED_UP_TO}`;
-  const STORAGE_KEY_SCENE = "recounter_scene_v1";
   const STORAGE_KEY_AUDIO_VOL = "recounter_audio_vol_v1";
   const STORAGE_KEY_AUDIO_PAUSED = "recounter_audio_paused_v1";
   const STORAGE_KEY_AUDIO_TRACK = "recounter_audio_track_v1";
@@ -424,6 +423,7 @@
     audioTrackIdx: document.getElementById("audio-track-idx"),
     audioNext: document.getElementById("audio-next"),
     audioVolume: document.getElementById("audio-volume"),
+    audioProgressFill: document.getElementById("audio-progress-fill"),
     bgAudio: document.getElementById("bg-audio"),
     toast: document.getElementById("toast")
   };
@@ -710,12 +710,12 @@
   // =========================================================================
   // RENDEROWANIE INTERFEJSU (pasek postępu, checkpoint, zakładki, odcinki)
   // =========================================================================
-  function renderAllStaticViews(scrollToNext = false) {
+  function renderAllStaticViews(scrollToNext = false, poppedOverall = null) {
     recomputeStats();
     renderProgressBar();
     renderCheckpointCard();
     renderSeasonTabs();
-    renderEpisodeList(scrollToNext);
+    renderEpisodeList(scrollToNext, poppedOverall);
     updateLiveMetrics(true);
   }
 
@@ -779,6 +779,7 @@
     el.checkpointCode.textContent = `${nextEp.seasonShort} · ODC. ${nextEp.ep} (#${nextEp.overall})`;
     el.checkpointDuration.textContent = formatEpisodeDuration(nextEp.sec);
     el.checkpointTitle.textContent = `„${nextEp.title}”`;
+    el.checkpointTitle.title = nextEp.title;
     el.btnCompleteNext.disabled = false;
     el.btnCompleteNext.querySelector("span").textContent = `Oznacz ${nextEp.seasonShort}E${pad2(nextEp.ep)} jako obejrzany`;
   }
@@ -830,7 +831,7 @@
     });
   }
 
-  function renderEpisodeList(scrollToNext = false) {
+  function renderEpisodeList(scrollToNext = false, poppedOverall = null) {
     const season = SEASONS.find((s) => s.id === activeSeasonId) || SEASONS[0];
     const nextEp = getFirstUnwatchedEpisode();
     const prevScrollTop = el.episodeList.scrollTop;
@@ -858,7 +859,7 @@
 
       const checkBtn = document.createElement("button");
       checkBtn.type = "button";
-      checkBtn.className = "ep-check-btn";
+      checkBtn.className = `ep-check-btn${poppedOverall === ep.overall ? " is-pop" : ""}`;
       checkBtn.setAttribute("role", "checkbox");
       checkBtn.setAttribute("aria-checked", String(isWatched));
       checkBtn.setAttribute("aria-label", `Oznacz ${ep.seasonShort} odc. ${ep.ep} jako obejrzany`);
@@ -939,16 +940,33 @@
   }
 
   // =========================================================================
-  // AKCJE UŻYTKOWNIKA
+  // AKCJE UŻYTKOWNIKA + LOKALNY MIKRO-EFEKT NA KLIKNIĘTYM PRZYCISKU (bez SFX)
   // =========================================================================
+  let btnBurstTimer = null;
+
+  function triggerButtonClickFx(buttonEl) {
+    // Miejsce na przyszły efekt dźwiękowy (np. assets/audio/check.mp3)
+    if (!buttonEl) return;
+    buttonEl.classList.remove("is-clicked");
+    void buttonEl.offsetWidth;
+    buttonEl.classList.add("is-clicked");
+
+    if (btnBurstTimer) clearTimeout(btnBurstTimer);
+    btnBurstTimer = setTimeout(() => {
+      buttonEl.classList.remove("is-clicked");
+    }, 480);
+  }
+
   function toggleEpisode(overall) {
+    let newlyWatched = false;
     if (watchedSet.has(overall)) {
       watchedSet.delete(overall);
     } else {
       watchedSet.add(overall);
+      newlyWatched = true;
     }
     saveWatchedState();
-    renderAllStaticViews();
+    renderAllStaticViews(false, newlyWatched ? overall : null);
   }
 
   function markUpToEpisode(overall) {
@@ -958,8 +976,8 @@
     }
     saveWatchedState();
     const ep = ALL_EPISODES[overall - 1];
-    showToast(`Oznaczono jako obejrzane do ${ep.seasonShort}E${pad2(ep.ep)} (#${overall}).`);
-    renderAllStaticViews();
+    showToast(`Oznaczono do ${ep.seasonShort}E${pad2(ep.ep)} (#${overall}).`);
+    renderAllStaticViews(false, overall);
   }
 
   function completeNextEpisode() {
@@ -973,8 +991,8 @@
       activeSeasonId = newNext.seasonId;
     }
 
-    showToast(`Zapisano ${nextEp.seasonShort}E${pad2(nextEp.ep)} — punkt zapisu zaktualizowany!`);
-    renderAllStaticViews();
+    renderAllStaticViews(false, nextEp.overall);
+    triggerButtonClickFx(el.btnCompleteNext);
   }
 
   function undoLastEpisode() {
@@ -1026,35 +1044,38 @@
   }
 
   // =========================================================================
-  // PRZEŁĄCZNIK TŁA (bg2.jpg / bg.jpg / bonus1.jpg)
+  // ANIMOWANE TŁO WIDEO (assets/video/snow.mp4 + fallback bg2.jpg)
   // =========================================================================
-  function initSceneSwitcher() {
-    const buttons = document.querySelectorAll(".scene-btn");
-    let savedScene = "snow";
-    try {
-      const s = localStorage.getItem(STORAGE_KEY_SCENE);
-      if (s === "snow" || s === "tea" || s === "forest") savedScene = s;
-    } catch (_) {
-      // ignoruj
-    }
+  function initBackgroundVideo() {
+    const bgVideo = document.getElementById("bg-video");
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function applyScene(scene) {
-      document.body.dataset.scene = scene;
-      buttons.forEach((btn) => {
-        btn.classList.toggle("is-active", btn.dataset.scene === scene);
-      });
-      try {
-        localStorage.setItem(STORAGE_KEY_SCENE, scene);
-      } catch (_) {
-        // ignoruj
+    if (!bgVideo || prefersReducedMotion) return;
+
+    bgVideo.muted = true;
+    bgVideo.addEventListener("playing", () => {
+      document.body.classList.add("has-bg-video");
+    });
+    bgVideo.addEventListener("error", () => {
+      document.body.classList.remove("has-bg-video");
+    });
+
+    function syncVideoPlayback() {
+      if (!document.hidden) {
+        const p = bgVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            document.body.classList.remove("has-bg-video");
+          });
+        }
+      } else {
+        bgVideo.pause();
       }
     }
 
-    buttons.forEach((btn) => {
-      btn.addEventListener("click", () => applyScene(btn.dataset.scene));
-    });
-
-    applyScene(savedScene);
+    document.addEventListener("visibilitychange", syncVideoPlayback);
+    syncVideoPlayback();
   }
 
   // =========================================================================
@@ -1093,6 +1114,15 @@
     audio.autoplay = !userPaused;
     audio.src = encodeAssetPath(PLAYLIST[trackIndex].file);
 
+    function updateAudioProgress() {
+      if (!el.audioProgressFill) return;
+      const dur = audio.duration;
+      const ratio = Number.isFinite(dur) && dur > 0 ? Math.min(1, Math.max(0, audio.currentTime / dur)) : 0;
+      const active = !audio.paused || ratio > 0;
+      el.audioProgressFill.classList.toggle("is-active", active);
+      el.audioProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+
     function updateAudioUI() {
       const track = PLAYLIST[trackIndex];
       const playing = !audio.paused && !audio.ended;
@@ -1105,11 +1135,15 @@
         : unlockArmed && !userPaused
           ? `${track.title} — kliknij dowolne miejsce na stronie lub ▶, aby uruchomić muzykę`
           : `${track.title} (${track.subtitle}) — wstrzymano`;
+      updateAudioProgress();
     }
 
     function loadTrack(index, shouldPlay) {
       trackIndex = ((index % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
       const track = PLAYLIST[trackIndex];
+      if (el.audioProgressFill) {
+        el.audioProgressFill.style.transform = "scaleX(0)";
+      }
       audio.src = encodeAssetPath(track.file);
       try {
         localStorage.setItem(STORAGE_KEY_AUDIO_TRACK, String(trackIndex));
@@ -1218,6 +1252,8 @@
 
     audio.addEventListener("play", updateAudioUI);
     audio.addEventListener("pause", updateAudioUI);
+    audio.addEventListener("timeupdate", updateAudioProgress);
+    audio.addEventListener("loadedmetadata", updateAudioProgress);
 
     el.audioToggle.addEventListener("click", togglePlay);
     el.audioTrackBtn.addEventListener("click", togglePlay);
@@ -1240,6 +1276,37 @@
   }
 
   // =========================================================================
+  // PŁYNNE POJAWIANIE SIĘ SEKCJI PRZY SCROLLOWANIU (jednorazowo, zero lagów)
+  // =========================================================================
+  function initScrollReveal() {
+    const items = document.querySelectorAll(".reveal");
+    if (!items.length) return;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced || !("IntersectionObserver" in window)) {
+      items.forEach((node) => node.classList.add("is-visible"));
+      return;
+    }
+
+    document.body.classList.add("js-reveal");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
+    );
+
+    items.forEach((node) => observer.observe(node));
+  }
+
+  // =========================================================================
   // PODPIĘCIE ZDARZEŃ I START
   // =========================================================================
   el.btnCompleteNext.addEventListener("click", completeNextEpisode);
@@ -1249,8 +1316,9 @@
   el.btnResetDefault.addEventListener("click", resetToBetDefault);
   el.paceSlider.addEventListener("input", () => updateLiveMetrics(true));
 
-  initSceneSwitcher();
+  initBackgroundVideo();
   initAudioPlayer();
+  initScrollReveal();
   renderAllStaticViews(true);
 
   // Płynne odliczanie co 1 sekundę (bez ciężkiego renderowania / canvasa)

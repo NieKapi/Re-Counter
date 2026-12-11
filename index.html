@@ -29,10 +29,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-scene="snow">
-  <!-- Lightweight static atmospheric backdrop (zero JS canvas, zero runtime blur/filter) -->
+<body class="scene-snow">
+  <!-- Lightweight atmospheric backdrop (animated snow.mp4 + instant bg2.jpg fallback) -->
   <div class="bg-stage" aria-hidden="true">
     <div class="bg-image" id="bg-image"></div>
+    <video
+      class="bg-video"
+      id="bg-video"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="auto"
+      poster="assets/img/bg2.jpg"
+      aria-hidden="true"
+    >
+      <source src="assets/video/snow.mp4" type="video/mp4">
+    </video>
     <div class="bg-vignette"></div>
   </div>
 
@@ -82,14 +95,10 @@
             title="Głośność muzyki"
           >
         </div>
-
-        <div class="scene-switcher" role="group" aria-label="Wybór tła">
-          <span class="scene-label">TŁO</span>
-          <button type="button" class="scene-btn is-active" data-scene="snow" title="Śnieżny plac (bg2.jpg)">Śnieg</button>
-          <button type="button" class="scene-btn" data-scene="tea" title="Herbaciarnia Wiedźmy (bg.jpg)">Herbaciarnia</button>
-          <button type="button" class="scene-btn" data-scene="forest" title="Zamarznięty las (bonus1.jpg)">Las</button>
-        </div>
       </div>
+    </div>
+    <div class="audio-progress-track" aria-hidden="true">
+      <div class="audio-progress-fill" id="audio-progress-fill"></div>
     </div>
   </header>
 
@@ -228,7 +237,7 @@
     <!-- BELOW THE FOLD: Szczegóły zakładu, checkpoint, odcinki, symulator -->
     <div id="details" class="details-stage">
       <!-- Weighted Progress Bar (by actual runtime) -->
-      <section class="progress-panel" aria-label="Postęp czasowy całej serii">
+      <section class="progress-panel reveal" aria-label="Postęp czasowy całej serii">
         <div class="progress-header">
           <div class="progress-title-group">
             <span class="eyebrow">POSTĘP ZAKŁADU (WG RZECZYWISTEGO CZASU ODCINKÓW)</span>
@@ -243,7 +252,7 @@
       </section>
 
       <!-- Current Checkpoint Strip (uses bg.jpg — Sanctuary / Witch's Tea Party) -->
-      <section class="checkpoint-card" id="checkpoint-card" aria-label="Aktualny punkt zapisu">
+      <section class="checkpoint-card reveal" id="checkpoint-card" aria-label="Aktualny punkt zapisu">
         <div class="checkpoint-art" aria-hidden="true"></div>
         <div class="checkpoint-content">
           <div class="checkpoint-info">
@@ -271,7 +280,7 @@
       </section>
 
       <!-- Season Selector & Interactive Episode Checklist -->
-      <section class="seasons-section" aria-label="Lista sezonów i odcinków">
+      <section class="seasons-section reveal" aria-label="Lista sezonów i odcinków">
         <div class="section-heading-row">
           <div>
             <span class="eyebrow">ARCHIWUM ODCINKÓW &middot; RÓŻNE DŁUGOŚCI</span>
@@ -310,7 +319,7 @@
       </section>
 
       <!-- Pace Simulator & Scenarios (uses bonus1.jpg — Elior Forest) -->
-      <section class="simulator-card" aria-label="Symulator tempa i scenariusze zakładu">
+      <section class="simulator-card reveal" aria-label="Symulator tempa i scenariusze zakładu">
         <div class="simulator-banner" aria-hidden="true"></div>
         <div class="simulator-inner">
           <div class="simulator-head">
