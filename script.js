@@ -14,9 +14,14 @@
   const YEAR_START_DATE = new Date(DEADLINE_YEAR, 0, 1, 0, 0, 0, 0);
 
   // Domyślny punkt startowy zakładu:
-  // 44 = cały Sezon 1 (25 odc.) + Sezon 2 odc. 1–19 obejrzane (kolega jest na 20. odcinku S2 = #45).
-  // Jeśli 20. odcinek S2 ma już obejrzany w całości, zmień tę wartość na 45.
-  const DEFAULT_WATCHED_UP_TO = 44;
+  // 50 = cały Sezon 1 (25 odc.) + cały Sezon 2 (25 odc.) obejrzane (kolega zaczyna Sezon 3 od S3E01 = #51).
+  const DEFAULT_WATCHED_UP_TO = 50;
+
+  // Linki nawigacji na GitHub Pages (lokalnie przez file:// automatycznie używają sąsiednich folderów)
+  const SITE_LINKS = {
+    main: "https://niekapi.github.io/Re-Counter/",
+    rankings: "https://niekapi.github.io/Re-list/"
+  };
 
   // Klucz storage zawiera DEFAULT_WATCHED_UP_TO — dzięki temu po każdej aktualizacji
   // tej liczby w repozytorium każdy odwiedzający od razu zobaczy nowy oficjalny postęp.
@@ -24,11 +29,17 @@
   const STORAGE_KEY_AUDIO_VOL = "recounter_audio_vol_v1";
   const STORAGE_KEY_AUDIO_PAUSED = "recounter_audio_paused_v1";
   const STORAGE_KEY_AUDIO_TRACK = "recounter_audio_track_v1";
+  const STORAGE_KEY_AUDIO_TIME = "recounter_audio_time_v1";
+  const STORAGE_KEY_AUDIO_TS = "recounter_audio_ts_v1";
+  const STORAGE_KEY_HIDE_SPOILERS = "recounter_hide_spoilers_v1";
 
-  // Zapętlona playlista 2 utworów (po zakończeniu jednego gra drugi i wraca od nowa)
+  // Zapętlona playlista 5 utworów (po zakończeniu jednego gra kolejny i wraca od nowa)
   const PLAYLIST = [
     { file: "assets/audio/Memento.mp3", title: "Memento", subtitle: "nonoc · Re:Zero S2 ED1" },
-    { file: "assets/audio/Greatest_Battle.mp3", title: "Takt of Heroes", subtitle: "Re:Zero Battle OST" }
+    { file: "assets/audio/Greatest_Battle.mp3", title: "Takt of Heroes", subtitle: "Re:Zero Battle OST" },
+    { file: "assets/audio/Reweave.mp3", title: "Reweave", subtitle: "Konomi Suzuki · Re:Zero S3 OP" },
+    { file: "assets/audio/NOX_LUX.mp3", title: "NOX LUX", subtitle: "MYTH & ROID · Re:Zero S3 ED" },
+    { file: "assets/audio/Rondo_of_Love_and_Darkness.mp3", title: "Rondo of Love & Darkness", subtitle: "Kenichiro Suehiro · Re:Zero S1 OST" }
   ];
 
   // =========================================================================
@@ -186,9 +197,24 @@
   // =========================================================================
   let watchedSet = loadInitialWatchedState();
   let activeSeasonId = getDefaultActiveSeason();
+  let hideSpoilers = loadHideSpoilersState();
   let cachedStats = null;
   let lastSimulatorMinute = -1;
   let toastTimeout = null;
+
+  function loadHideSpoilersState() {
+    try {
+      const val = localStorage.getItem(STORAGE_KEY_HIDE_SPOILERS);
+      if (val === "0") return false;
+    } catch (_) {
+      // ignoruj
+    }
+    return true;
+  }
+
+  function getEpisodeThumbPath(ep) {
+    return `assets/img/ep/S${pad2(ep.seasonId)}E${pad2(ep.ep)}.jpg`;
+  }
 
   function setText(node, text) {
     if (node.textContent !== text) {
@@ -388,6 +414,8 @@
     progressPercent: document.getElementById("progress-percent"),
     segmentedBar: document.getElementById("segmented-bar"),
 
+    checkpointThumbWrap: document.getElementById("checkpoint-thumb-wrap"),
+    checkpointThumb: document.getElementById("checkpoint-thumb"),
     checkpointTag: document.getElementById("checkpoint-tag"),
     checkpointCode: document.getElementById("checkpoint-code"),
     checkpointDuration: document.getElementById("checkpoint-duration"),
@@ -400,6 +428,7 @@
     activeSeasonTitle: document.getElementById("active-season-title"),
     activeSeasonNote: document.getElementById("active-season-note"),
     episodeList: document.getElementById("episode-list"),
+    btnToggleSpoilers: document.getElementById("btn-toggle-spoilers"),
     btnMarkSeason: document.getElementById("btn-mark-season"),
     btnUnmarkSeason: document.getElementById("btn-unmark-season"),
     btnResetDefault: document.getElementById("btn-reset-default"),
@@ -423,7 +452,10 @@
     audioTrackIdx: document.getElementById("audio-track-idx"),
     audioNext: document.getElementById("audio-next"),
     audioVolume: document.getElementById("audio-volume"),
+    audioProgressTrack: document.getElementById("audio-progress-track"),
     audioProgressFill: document.getElementById("audio-progress-fill"),
+    audioProgressThumb: document.getElementById("audio-progress-thumb"),
+    audioProgressTooltip: document.getElementById("audio-progress-tooltip"),
     bgAudio: document.getElementById("bg-audio"),
     toast: document.getElementById("toast")
   };
@@ -764,14 +796,25 @@
     el.btnUndoLast.disabled = !lastWatched;
 
     if (!nextEp) {
+      if (el.checkpointThumbWrap) el.checkpointThumbWrap.classList.add("is-hidden");
       el.checkpointTag.textContent = "MISJA UKOŃCZONA";
       el.checkpointTag.classList.add("is-complete");
       el.checkpointCode.textContent = "S1–S4 · 85 / 85 ODC.";
       el.checkpointDuration.textContent = formatHoursMinutes(TOTAL_SERIES_SEC);
       el.checkpointTitle.textContent = "Wszystkie odcinki Re:Zero zostały obejrzane!";
+      el.checkpointTitle.title = "";
       el.btnCompleteNext.disabled = true;
       el.btnCompleteNext.querySelector("span").textContent = "Ukończono całość";
       return;
+    }
+
+    if (el.checkpointThumbWrap && el.checkpointThumb) {
+      el.checkpointThumbWrap.classList.remove("is-hidden");
+      const thumbSrc = getEpisodeThumbPath(nextEp);
+      if (el.checkpointThumb.getAttribute("src") !== thumbSrc) {
+        el.checkpointThumb.src = thumbSrc;
+      }
+      el.checkpointThumb.alt = `Kadr z odcinka ${nextEp.seasonShort}E${pad2(nextEp.ep)}: ${nextEp.title}`;
     }
 
     el.checkpointTag.textContent = "AKTUALNY PUNKT ZAPISU";
@@ -868,12 +911,42 @@
         : "";
       checkBtn.addEventListener("click", () => toggleEpisode(ep.overall));
 
+      const isSpoiler = hideSpoilers && !isWatched && !isNext;
+      const thumbWrap = document.createElement("div");
+      thumbWrap.className = `ep-thumb-wrap${isSpoiler ? " is-spoiler" : ""}`;
+      if (isSpoiler) {
+        thumbWrap.title = "Ukryto przed spoilerami — obejrzyj odcinek lub przełącz przycisk u góry listy";
+      }
+
+      const thumbImg = document.createElement("img");
+      thumbImg.className = "ep-thumb";
+      thumbImg.src = getEpisodeThumbPath(ep);
+      thumbImg.alt = `${ep.seasonShort}E${pad2(ep.ep)}`;
+      thumbImg.width = 74;
+      thumbImg.height = 42;
+      thumbImg.loading = "lazy";
+      thumbImg.decoding = "async";
+      thumbWrap.appendChild(thumbImg);
+
+      if (isSpoiler) {
+        const lockEl = document.createElement("span");
+        lockEl.className = "ep-thumb-lock";
+        lockEl.setAttribute("aria-hidden", "true");
+        lockEl.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+        thumbWrap.appendChild(lockEl);
+      }
+
       const num = document.createElement("div");
       num.className = "ep-num";
       num.innerHTML = `${ep.seasonShort}E${pad2(ep.ep)}<small>#${ep.overall}</small>`;
 
       const titleWrap = document.createElement("div");
       titleWrap.className = "ep-title-wrap";
+
+      const mobileCode = document.createElement("span");
+      mobileCode.className = "ep-mobile-code";
+      mobileCode.textContent = `${ep.seasonShort}E${pad2(ep.ep)}`;
+      titleWrap.appendChild(mobileCode);
 
       const titleSpan = document.createElement("span");
       titleSpan.className = "ep-title";
@@ -913,6 +986,7 @@
       uptoBtn.addEventListener("click", () => markUpToEpisode(ep.overall));
 
       row.appendChild(checkBtn);
+      row.appendChild(thumbWrap);
       row.appendChild(num);
       row.appendChild(titleWrap);
       row.appendChild(dur);
@@ -1079,7 +1153,7 @@
   }
 
   // =========================================================================
-  // ZAPĘTLONY ODTWARZACZ MUZYKI (2 utwory w ciągłej pętli, zero obciążenia)
+  // ZAPĘTLONY ODTWARZACZ MUZYKI (5 utworów w ciągłej pętli, zero obciążenia)
   // =========================================================================
   function initAudioPlayer() {
     if (!el.audioBar || PLAYLIST.length === 0) return;
@@ -1090,6 +1164,10 @@
     let trackIndex = 0;
     let userPaused = false;
     let unlockArmed = false;
+    let isScrubbing = false;
+    let scrubRatio = 0;
+    let pendingSeekRatio = null;
+    let pendingResumeSec = null;
 
     try {
       const savedIdx = parseInt(localStorage.getItem(STORAGE_KEY_AUDIO_TRACK), 10);
@@ -1101,6 +1179,14 @@
         el.audioVolume.value = String(savedVol);
       }
       userPaused = localStorage.getItem(STORAGE_KEY_AUDIO_PAUSED) === "1";
+
+      // Płynne wznowienie utworu dokładnie od tej samej sekundy przy przejściu między Re:COUNTER i Re:LIST
+      const savedTs = parseInt(localStorage.getItem(STORAGE_KEY_AUDIO_TS), 10);
+      const savedTime = parseFloat(localStorage.getItem(STORAGE_KEY_AUDIO_TIME));
+      if (!Number.isNaN(savedTs) && Date.now() - savedTs < 10000 && Number.isFinite(savedTime) && savedTime > 0.5) {
+        pendingResumeSec = savedTime;
+      }
+      localStorage.removeItem(STORAGE_KEY_AUDIO_TS);
     } catch (_) {
       // ignoruj
     }
@@ -1109,18 +1195,75 @@
       return path.split("/").map(encodeURIComponent).join("/");
     }
 
+    function formatAudioTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const total = Math.floor(sec);
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
     const initVol = parseInt(el.audioVolume.value, 10);
     audio.volume = (Number.isNaN(initVol) ? 35 : initVol) / 100;
     audio.autoplay = !userPaused;
     audio.src = encodeAssetPath(PLAYLIST[trackIndex].file);
 
+    function applyProgressVisual(ratio, active) {
+      const clamped = Math.min(1, Math.max(0, ratio));
+      if (el.audioProgressFill) {
+        el.audioProgressFill.classList.toggle("is-active", active);
+        el.audioProgressFill.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      }
+      if (el.audioProgressThumb) {
+        el.audioProgressThumb.classList.toggle("is-visible", active);
+        el.audioProgressThumb.style.left = `${(clamped * 100).toFixed(2)}%`;
+      }
+      if (el.audioProgressTrack) {
+        el.audioProgressTrack.setAttribute("aria-valuenow", String(Math.round(clamped * 100)));
+      }
+    }
+
     function updateAudioProgress() {
-      if (!el.audioProgressFill) return;
+      if (!el.audioProgressFill || isScrubbing) return;
       const dur = audio.duration;
       const ratio = Number.isFinite(dur) && dur > 0 ? Math.min(1, Math.max(0, audio.currentTime / dur)) : 0;
       const active = !audio.paused || ratio > 0;
-      el.audioProgressFill.classList.toggle("is-active", active);
-      el.audioProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      applyProgressVisual(ratio, active);
+    }
+
+    function getRatioFromPointer(evt) {
+      if (!el.audioProgressTrack) return 0;
+      const rect = el.audioProgressTrack.getBoundingClientRect();
+      if (!rect.width) return 0;
+      return Math.min(1, Math.max(0, (evt.clientX - rect.left) / rect.width));
+    }
+
+    function updateScrubTooltip(clientX, ratio) {
+      if (!el.audioProgressTrack || !el.audioProgressTooltip) return;
+      const rect = el.audioProgressTrack.getBoundingClientRect();
+      if (!rect.width) return;
+      const x = Math.min(Math.max(clientX - rect.left, 44), Math.max(44, rect.width - 44));
+      el.audioProgressTooltip.style.left = `${x.toFixed(1)}px`;
+      const dur = audio.duration;
+      if (Number.isFinite(dur) && dur > 0) {
+        el.audioProgressTooltip.textContent = `${formatAudioTime(ratio * dur)} / ${formatAudioTime(dur)}`;
+        el.audioProgressTooltip.classList.add("has-time");
+      } else {
+        el.audioProgressTooltip.classList.remove("has-time");
+      }
+    }
+
+    function seekToRatio(ratio) {
+      const clamped = Math.min(1, Math.max(0, ratio));
+      const dur = audio.duration;
+      if (Number.isFinite(dur) && dur > 0) {
+        audio.currentTime = Math.min(Math.max(0, clamped * dur), Math.max(0, dur - 0.1));
+        pendingSeekRatio = null;
+        applyProgressVisual(clamped, true);
+      } else {
+        pendingSeekRatio = clamped;
+        applyProgressVisual(clamped, true);
+      }
     }
 
     function updateAudioUI() {
@@ -1141,9 +1284,10 @@
     function loadTrack(index, shouldPlay) {
       trackIndex = ((index % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
       const track = PLAYLIST[trackIndex];
-      if (el.audioProgressFill) {
-        el.audioProgressFill.style.transform = "scaleX(0)";
-      }
+      pendingSeekRatio = null;
+      isScrubbing = false;
+      if (el.audioProgressTrack) el.audioProgressTrack.classList.remove("is-scrubbing");
+      applyProgressVisual(0, false);
       audio.src = encodeAssetPath(track.file);
       try {
         localStorage.setItem(STORAGE_KEY_AUDIO_TRACK, String(trackIndex));
@@ -1167,8 +1311,8 @@
     }
 
     function handleFirstInteraction(evt) {
-      // Kliknięcie bezpośrednio w kontrolki audio obsługują ich własne listenery
-      if (el.audioBar.contains(evt.target)) {
+      // Kliknięcie bezpośrednio w kontrolki audio lub pasek przewijania obsługują ich własne listenery
+      if (el.audioBar.contains(evt.target) || (el.audioProgressTrack && el.audioProgressTrack.contains(evt.target))) {
         return;
       }
       if (!userPaused && audio.paused) {
@@ -1253,7 +1397,87 @@
     audio.addEventListener("play", updateAudioUI);
     audio.addEventListener("pause", updateAudioUI);
     audio.addEventListener("timeupdate", updateAudioProgress);
-    audio.addEventListener("loadedmetadata", updateAudioProgress);
+    audio.addEventListener("loadedmetadata", () => {
+      if (pendingSeekRatio !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = Math.min(Math.max(0, pendingSeekRatio * audio.duration), Math.max(0, audio.duration - 0.1));
+        pendingSeekRatio = null;
+        pendingResumeSec = null;
+      } else if (pendingResumeSec !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = Math.min(pendingResumeSec, Math.max(0, audio.duration - 0.5));
+        pendingResumeSec = null;
+      }
+      updateAudioProgress();
+    });
+
+    if (el.audioProgressTrack) {
+      el.audioProgressTrack.addEventListener("pointerdown", (evt) => {
+        if (evt.pointerType === "mouse" && evt.button !== 0) return;
+        evt.preventDefault();
+        isScrubbing = true;
+        scrubRatio = getRatioFromPointer(evt);
+        el.audioProgressTrack.classList.add("is-scrubbing");
+        try {
+          el.audioProgressTrack.setPointerCapture(evt.pointerId);
+        } catch (_) {
+          // ignoruj
+        }
+        applyProgressVisual(scrubRatio, true);
+        updateScrubTooltip(evt.clientX, scrubRatio);
+      });
+
+      el.audioProgressTrack.addEventListener("pointermove", (evt) => {
+        const ratio = getRatioFromPointer(evt);
+        if (isScrubbing) {
+          scrubRatio = ratio;
+          applyProgressVisual(scrubRatio, true);
+          updateScrubTooltip(evt.clientX, scrubRatio);
+        } else if (evt.pointerType === "mouse") {
+          el.audioProgressTrack.classList.add("is-hovering");
+          updateScrubTooltip(evt.clientX, ratio);
+        }
+      });
+
+      const finishScrub = (evt) => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        el.audioProgressTrack.classList.remove("is-scrubbing");
+        try {
+          if (el.audioProgressTrack.hasPointerCapture(evt.pointerId)) {
+            el.audioProgressTrack.releasePointerCapture(evt.pointerId);
+          }
+        } catch (_) {
+          // ignoruj
+        }
+        seekToRatio(scrubRatio);
+        if (!userPaused && audio.paused) {
+          attemptPlay(false);
+        }
+      };
+
+      el.audioProgressTrack.addEventListener("pointerup", finishScrub);
+      el.audioProgressTrack.addEventListener("pointercancel", finishScrub);
+      el.audioProgressTrack.addEventListener("pointerleave", () => {
+        el.audioProgressTrack.classList.remove("is-hovering");
+      });
+
+      el.audioProgressTrack.addEventListener("keydown", (evt) => {
+        const dur = audio.duration;
+        if (!Number.isFinite(dur) || dur <= 0) return;
+        if (evt.key === "ArrowRight") {
+          evt.preventDefault();
+          seekToRatio((audio.currentTime + 5) / dur);
+        } else if (evt.key === "ArrowLeft") {
+          evt.preventDefault();
+          seekToRatio((audio.currentTime - 5) / dur);
+        } else if (evt.key === "Home") {
+          evt.preventDefault();
+          seekToRatio(0);
+        } else if (evt.key === "End") {
+          evt.preventDefault();
+          seekToRatio(1);
+        }
+      });
+    }
 
     el.audioToggle.addEventListener("click", togglePlay);
     el.audioTrackBtn.addEventListener("click", togglePlay);
@@ -1273,6 +1497,132 @@
     if (!userPaused) {
       attemptPlay(true);
     }
+  }
+
+  // =========================================================================
+  // EFEKT PRZEJŚCIA MIĘDZY STRONAMI (Re:COUNTER <-> Re:LIST)
+  // =========================================================================
+  let isPageTransitioning = false;
+
+  function saveAudioHandoff() {
+    if (!el.bgAudio) return;
+    try {
+      if (Number.isFinite(el.bgAudio.currentTime) && el.bgAudio.currentTime > 0.5) {
+        localStorage.setItem(STORAGE_KEY_AUDIO_TIME, el.bgAudio.currentTime.toFixed(2));
+        localStorage.setItem(STORAGE_KEY_AUDIO_TS, String(Date.now()));
+      }
+    } catch (_) {
+      // ignoruj
+    }
+  }
+
+  function initPageTransition() {
+    const overlay = document.getElementById("page-transition");
+    if (!overlay) return;
+
+    const clearOverlay = () => {
+      isPageTransitioning = false;
+      overlay.classList.remove("is-leaving", "is-entering");
+      if (el.bgAudio && el.audioVolume) {
+        const v = parseInt(el.audioVolume.value, 10);
+        el.bgAudio.volume = (Number.isNaN(v) ? 35 : v) / 100;
+      }
+    };
+
+    // Płynne rozchylenie zasłony od środka na zewnątrz po załadowaniu strony
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        overlay.classList.remove("is-entering");
+      }, 90);
+    });
+
+    // Ochrona przy przycisku Wstecz / Dalej (bfcache)
+    window.addEventListener("pageshow", (evt) => {
+      if (evt.persisted) clearOverlay();
+    });
+    window.addEventListener("pagehide", saveAudioHandoff);
+  }
+
+  function navigateWithTransition(href, labelText) {
+    if (!href || isPageTransitioning) return;
+    saveAudioHandoff();
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const overlay = document.getElementById("page-transition");
+    if (!overlay || prefersReduced) {
+      window.location.href = href;
+      return;
+    }
+
+    isPageTransitioning = true;
+    const labelEl = document.getElementById("page-transition-label");
+    if (labelEl && labelText) labelEl.textContent = labelText;
+
+    // Delikatne przyciszenie muzyki na ułamek sekundy przejścia, żeby nie było trzasku
+    if (el.bgAudio && !el.bgAudio.paused) {
+      el.bgAudio.volume = el.bgAudio.volume * 0.45;
+    }
+
+    overlay.classList.remove("is-entering");
+    overlay.classList.add("is-leaving");
+
+    window.setTimeout(() => {
+      window.location.href = href;
+    }, 560);
+  }
+
+  // =========================================================================
+  // WYSUWANE MENU Z LEWEJ STRONY (kliknięcie w Re: COUNTER)
+  // =========================================================================
+  function initSideDrawer() {
+    const trigger = document.getElementById("nav-trigger");
+    const drawer = document.getElementById("side-drawer");
+    const backdrop = document.getElementById("drawer-backdrop");
+    const closeBtn = document.getElementById("drawer-close");
+    const linkMain = document.getElementById("nav-link-main");
+    const linkRankings = document.getElementById("nav-link-rankings");
+
+    if (!trigger || !drawer || !backdrop) return;
+
+    // Na GitHub Pages (http/https) użyj pełnych adresów z SITE_LINKS; lokalnie (file://) zostają ścieżki względne
+    if (window.location.protocol !== "file:") {
+      if (linkMain && SITE_LINKS.main) linkMain.href = SITE_LINKS.main;
+      if (linkRankings && SITE_LINKS.rankings) linkRankings.href = SITE_LINKS.rankings;
+    }
+
+    function setOpen(isOpen) {
+      drawer.classList.toggle("is-open", isOpen);
+      backdrop.classList.toggle("is-open", isOpen);
+      trigger.setAttribute("aria-expanded", String(isOpen));
+      drawer.setAttribute("aria-hidden", String(!isOpen));
+      backdrop.setAttribute("aria-hidden", String(!isOpen));
+    }
+
+    [linkMain, linkRankings].forEach((link) => {
+      if (!link) return;
+      link.addEventListener("click", (evt) => {
+        if (evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey || evt.button !== 0) return;
+        evt.preventDefault();
+        setOpen(false);
+        if (link.classList.contains("is-current")) return;
+        navigateWithTransition(link.href, link.dataset.transitionLabel || "LIST");
+      });
+    });
+
+    trigger.addEventListener("click", () => {
+      const open = !drawer.classList.contains("is-open");
+      setOpen(open);
+    });
+
+    if (closeBtn) closeBtn.addEventListener("click", () => setOpen(false));
+    backdrop.addEventListener("click", () => setOpen(false));
+
+    document.addEventListener("keydown", (evt) => {
+      if (evt.key === "Escape" && drawer.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
   }
 
   // =========================================================================
@@ -1306,16 +1656,39 @@
     items.forEach((node) => observer.observe(node));
   }
 
+  function syncSpoilerButtonUI() {
+    if (!el.btnToggleSpoilers) return;
+    el.btnToggleSpoilers.textContent = hideSpoilers ? "Spoilery: ukryte" : "Spoilery: widoczne";
+    el.btnToggleSpoilers.setAttribute("aria-pressed", String(hideSpoilers));
+  }
+
+  function toggleSpoilers() {
+    hideSpoilers = !hideSpoilers;
+    try {
+      localStorage.setItem(STORAGE_KEY_HIDE_SPOILERS, hideSpoilers ? "1" : "0");
+    } catch (_) {
+      // ignoruj
+    }
+    syncSpoilerButtonUI();
+    renderEpisodeList(false);
+  }
+
   // =========================================================================
   // PODPIĘCIE ZDARZEŃ I START
   // =========================================================================
   el.btnCompleteNext.addEventListener("click", completeNextEpisode);
   el.btnUndoLast.addEventListener("click", undoLastEpisode);
+  if (el.btnToggleSpoilers) {
+    el.btnToggleSpoilers.addEventListener("click", toggleSpoilers);
+  }
   el.btnMarkSeason.addEventListener("click", () => markActiveSeason(true));
   el.btnUnmarkSeason.addEventListener("click", () => markActiveSeason(false));
   el.btnResetDefault.addEventListener("click", resetToBetDefault);
   el.paceSlider.addEventListener("input", () => updateLiveMetrics(true));
 
+  initPageTransition();
+  syncSpoilerButtonUI();
+  initSideDrawer();
   initBackgroundVideo();
   initAudioPlayer();
   initScrollReveal();

@@ -28,8 +28,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.page-transition{display:none!important}</style></noscript>
 </head>
 <body class="scene-snow">
+  <!-- Cinematic obsidian-amethyst cross-page transition veil -->
+  <div class="page-transition is-entering" id="page-transition" aria-hidden="true">
+    <div class="page-transition-half page-transition-half--top"></div>
+    <div class="page-transition-half page-transition-half--bottom"></div>
+    <div class="page-transition-line"></div>
+    <div class="page-transition-mark">
+      <img src="assets/img/favicon.png" alt="" width="28" height="28" decoding="async">
+      <span class="page-transition-label" id="page-transition-label">COUNTER</span>
+    </div>
+  </div>
   <!-- Lightweight atmospheric backdrop (animated snow.mp4 + instant bg2.jpg fallback) -->
   <div class="bg-stage" aria-hidden="true">
     <div class="bg-image" id="bg-image"></div>
@@ -52,16 +63,29 @@
   <!-- Minimal top bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="status-cluster">
+      <button
+        type="button"
+        class="nav-trigger"
+        id="nav-trigger"
+        aria-expanded="false"
+        aria-controls="side-drawer"
+        aria-label="Otwórz menu nawigacji"
+        title="Otwórz menu (Re:COUNTER)"
+      >
+        <svg class="nav-trigger-bars" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <line x1="3" y1="7" x2="21" y2="7"/>
+          <line x1="3" y1="12" x2="17" y2="12"/>
+          <line x1="3" y1="17" x2="21" y2="17"/>
+        </svg>
         <img src="assets/img/favicon.png" alt="Re:" class="topbar-icon" width="20" height="20" decoding="async">
         <span class="mono-label topbar-brand">COUNTER</span>
         <span class="pulse-dot" id="global-status-dot" aria-hidden="true"></span>
-      </div>
+      </button>
 
       <div class="topbar-controls">
-        <!-- Looped 2-track OST player -->
+        <!-- Looped 5-track OST player -->
         <div class="audio-bar" id="audio-bar" role="region" aria-label="Odtwarzacz muzyki Re:Zero">
-          <button type="button" class="audio-btn" id="audio-toggle" aria-label="Odtwórz lub wstrzymaj muzykę" title="Odtwórz / wstrzymaj muzykę (pętla 2 utworów)">
+          <button type="button" class="audio-btn" id="audio-toggle" aria-label="Odtwórz lub wstrzymaj muzykę" title="Odtwórz / wstrzymaj muzykę (pętla 5 utworów)">
             <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4"/>
             </svg>
@@ -73,7 +97,7 @@
 
           <button type="button" class="audio-track-btn" id="audio-track-btn" title="Kliknij, aby odtworzyć lub wstrzymać">
             <span class="audio-track-name" id="audio-track-name">Memento</span>
-            <span class="audio-track-idx" id="audio-track-idx">1/2</span>
+            <span class="audio-track-idx" id="audio-track-idx">1/5</span>
           </button>
 
           <button type="button" class="audio-btn audio-btn--next" id="audio-next" aria-label="Następny utwór" title="Następny utwór w pętli">
@@ -97,10 +121,65 @@
         </div>
       </div>
     </div>
-    <div class="audio-progress-track" aria-hidden="true">
-      <div class="audio-progress-fill" id="audio-progress-fill"></div>
+    <div
+      class="audio-progress-track"
+      id="audio-progress-track"
+      role="slider"
+      tabindex="0"
+      aria-label="Przewijanie muzyki"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      title="Kliknij lub przeciągnij, aby przewinąć utwór"
+    >
+      <div class="audio-progress-rail" aria-hidden="true">
+        <div class="audio-progress-fill" id="audio-progress-fill"></div>
+      </div>
+      <div class="audio-progress-thumb" id="audio-progress-thumb" aria-hidden="true"></div>
+      <div class="audio-progress-tooltip" id="audio-progress-tooltip" aria-hidden="true">0:00 / 0:00</div>
     </div>
   </header>
+
+  <!-- Slide-out left navigation drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+  <aside class="side-drawer" id="side-drawer" aria-label="Menu stron Re:COUNTER" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-brand">
+        <img src="assets/img/favicon.png" alt="Re:" class="topbar-icon" width="22" height="22" decoding="async">
+        <span class="mono-label topbar-brand">COUNTER</span>
+      </div>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Zamknij menu" title="Zamknij (Esc)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-section-label">NAWIGACJA</div>
+    <nav class="drawer-nav">
+      <a href="index.html" class="drawer-link is-current" id="nav-link-main" data-transition-label="COUNTER" aria-current="page">
+        <span class="drawer-link-index">01</span>
+        <span class="drawer-link-body">
+          <span class="drawer-link-title">Odliczanie</span>
+          <span class="drawer-link-sub">Licznik dzienny, S1&ndash;S4 i symulator</span>
+        </span>
+      </a>
+
+      <a href="../sub_site_rankings/index.html" class="drawer-link" id="nav-link-rankings" data-transition-label="LIST">
+        <span class="drawer-link-index">02</span>
+        <span class="drawer-link-body">
+          <span class="drawer-link-title">Rankingi</span>
+          <span class="drawer-link-sub">Oceny odcinków, Tier Lista i postacie</span>
+        </span>
+      </a>
+    </nav>
+
+    <div class="drawer-footer">
+      <span>RE:ZERO &middot; ZAKŁAD 2026</span>
+      <span>ESC, ABY ZAMKNĄĆ</span>
+    </div>
+  </aside>
 
   <main class="page-main">
     <!-- FIRST SCREEN (100vh): Tylko Re:COUNTER + 3 główne panele -->
@@ -241,7 +320,7 @@
         <div class="progress-header">
           <div class="progress-title-group">
             <span class="eyebrow">POSTĘP ZAKŁADU (WG RZECZYWISTEGO CZASU ODCINKÓW)</span>
-            <span class="progress-caption" id="progress-caption">44 / 85 odcinków obejrzanych</span>
+            <span class="progress-caption" id="progress-caption">50 / 85 odcinków obejrzanych</span>
           </div>
           <div class="progress-percent" id="progress-percent">0,0%</div>
         </div>
@@ -251,15 +330,28 @@
         </div>
       </section>
 
-      <!-- Current Checkpoint Strip (uses bg.jpg — Sanctuary / Witch's Tea Party) -->
+      <!-- Current Checkpoint Strip (uses bg.jpg — Sanctuary / Witch's Tea Party + current episode thumbnail) -->
       <section class="checkpoint-card reveal" id="checkpoint-card" aria-label="Aktualny punkt zapisu">
         <div class="checkpoint-art" aria-hidden="true"></div>
         <div class="checkpoint-content">
+          <div class="checkpoint-thumb-wrap" id="checkpoint-thumb-wrap">
+            <img
+              src="assets/img/ep/S03E01.jpg"
+              alt="Kadr z aktualnego odcinka"
+              class="checkpoint-thumb"
+              id="checkpoint-thumb"
+              width="160"
+              height="90"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+
           <div class="checkpoint-info">
             <div class="checkpoint-kicker">
               <span class="checkpoint-tag" id="checkpoint-tag">AKTUALNY PUNKT ZAPISU</span>
-              <span class="checkpoint-ep-code" id="checkpoint-code">S2 &middot; ODC. 20 (#45)</span>
-              <span class="checkpoint-duration" id="checkpoint-duration">29m 30s</span>
+              <span class="checkpoint-ep-code" id="checkpoint-code">S3 &middot; ODC. 1 (#51)</span>
+              <span class="checkpoint-duration" id="checkpoint-duration">1h 27m</span>
             </div>
             <h2 class="checkpoint-title" id="checkpoint-title">Ładowanie odcinka...</h2>
             <p class="checkpoint-meta" id="checkpoint-meta">Po obejrzeniu tego odcinka dzienne tempo spadnie.</p>
@@ -307,6 +399,7 @@
               <p class="season-detail-note" id="active-season-note"></p>
             </div>
             <div class="episodes-bulk-actions">
+              <button type="button" class="btn-ghost btn-sm" id="btn-toggle-spoilers" aria-pressed="true" title="Ukrywaj miniatury nieobejrzanych odcinków">Spoilery: ukryte</button>
               <button type="button" class="btn-ghost btn-sm" id="btn-mark-season">Zaznacz cały sezon</button>
               <button type="button" class="btn-ghost btn-sm" id="btn-unmark-season">Odznacz sezon</button>
             </div>
