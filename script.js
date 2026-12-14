@@ -21,9 +21,9 @@
   const SITE_LINKS = {
     main: "https://niekapi.github.io/Re-Counter/",
     rankings: "https://niekapi.github.io/Re-list/",
-    quiz: "https://niekapi.github.io/Re-Quiz/",
-    cut: "https://niekapi.github.io/Re-Cut/",
-    if: "https://niekapi.github.io/Re-IF/"
+    quiz: "https://niekapi.github.io/Re-quiz/",
+    cut: "https://niekapi.github.io/Re-cut/",
+    if: "https://niekapi.github.io/Re-iF/"
   };
 
   // Klucz storage zawiera DEFAULT_WATCHED_UP_TO — dzięki temu po każdej aktualizacji
