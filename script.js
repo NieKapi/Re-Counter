@@ -23,7 +23,7 @@
     rankings: "https://niekapi.github.io/Re-list/",
     quiz: "https://niekapi.github.io/Re-quiz/",
     cut: "https://niekapi.github.io/Re-cut/",
-    if: "https://niekapi.github.io/Re-iF/"
+    if: "https://niekapi.github.io/Re-if/"
   };
 
   // Klucz storage zawiera DEFAULT_WATCHED_UP_TO — dzięki temu po każdej aktualizacji
